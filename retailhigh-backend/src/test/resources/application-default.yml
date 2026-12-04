@@ -1,0 +1,12 @@
+retailhigh:
+  jwt:
+    hmac-secret: K7x9mP2vQ8wL4nR6tY1uB3cF5hJ0kM8pZ2qW4eR6tY8=
+  cursor:
+    hmac-secret: mN4pQ8rS2tU6vW0xY3zA5bC7dE9fG1hJ3kL5mN7pQ9r=
+    ttl-seconds: 3600
+  search-sync:
+    scheduler-enabled: false
+    batch-size: 1000
+    lease-seconds: 60
+    poll-interval-millis: 2000
+    heartbeat-interval-millis: 20000

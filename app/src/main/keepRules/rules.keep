@@ -1,0 +1,7 @@
+# Keep Retrofit/Gson model classes and annotations
+-keepattributes Signature,RuntimeVisibleAnnotations,AnnotationDefault
+-keepclassmembers,allowobfuscation class * {
+  @com.google.gson.annotations.SerializedName <fields>;
+}
+-keep class com.example.retailx.data.model.** { *; }
+-keep interface com.example.retailx.data.network.RetailhighApi { *; }

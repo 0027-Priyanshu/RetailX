@@ -1,0 +1,52 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: retailhigh-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-retailhigh}
+      POSTGRES_USER: ${RETAILHIGH_DB_USERNAME:-retailhigh}
+      POSTGRES_PASSWORD: ${RETAILHIGH_DB_PASSWORD:?Set RETAILHIGH_DB_PASSWORD in .env or shell}
+    ports:
+      - "${POSTGRES_HOST_PORT:-5434}:5432"
+    volumes:
+      - retailhigh_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${RETAILHIGH_DB_USERNAME:-retailhigh} -d ${POSTGRES_DB:-retailhigh}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: retailhigh-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      SERVER_PORT: 8080
+      RETAILHIGH_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-retailhigh}
+      RETAILHIGH_DB_USERNAME: ${RETAILHIGH_DB_USERNAME:-retailhigh}
+      RETAILHIGH_DB_PASSWORD: ${RETAILHIGH_DB_PASSWORD:?Set RETAILHIGH_DB_PASSWORD in .env or shell}
+      JWT_HMAC_SECRET: ${JWT_HMAC_SECRET:?Set JWT_HMAC_SECRET (>=32-byte Base64)}
+      CURSOR_HMAC_SECRET: ${CURSOR_HMAC_SECRET:?Set CURSOR_HMAC_SECRET (>=32-byte Base64)}
+      RETAILHIGH_BOOTSTRAP_ADMIN_ENABLED: ${RETAILHIGH_BOOTSTRAP_ADMIN_ENABLED:-false}
+      RETAILHIGH_BOOTSTRAP_ADMIN_EMAIL: ${RETAILHIGH_BOOTSTRAP_ADMIN_EMAIL:-}
+      RETAILHIGH_BOOTSTRAP_ADMIN_NAME: ${RETAILHIGH_BOOTSTRAP_ADMIN_NAME:-}
+      RETAILHIGH_BOOTSTRAP_ADMIN_PASSWORD: ${RETAILHIGH_BOOTSTRAP_ADMIN_PASSWORD:-}
+    ports:
+      - "${SERVER_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/api/v1/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  retailhigh_pgdata:

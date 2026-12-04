@@ -1,0 +1,78 @@
+spring:
+  application:
+    name: retailhigh
+  lifecycle:
+    timeout-per-shutdown-phase: 15s
+  datasource:
+    url: ${RETAILHIGH_DB_URL:jdbc:postgresql://127.0.0.1:5433/retailhigh}
+    username: ${RETAILHIGH_DB_USERNAME:retailhigh}
+    password: ${RETAILHIGH_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: when-authorized
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    operationsSorter: method
+    tagsSorter: alpha
+
+logging:
+  level:
+    root: INFO
+    com.retailhigh: INFO
+
+retailhigh:
+  jwt:
+    hmac-secret: ${JWT_HMAC_SECRET:}
+    access-ttl-seconds: 900
+    refresh-ttl-days: 7
+    issuer: retailhigh
+  bootstrap-admin:
+    enabled: ${RETAILHIGH_BOOTSTRAP_ADMIN_ENABLED:false}
+    email: ${RETAILHIGH_BOOTSTRAP_ADMIN_EMAIL:}
+    name: ${RETAILHIGH_BOOTSTRAP_ADMIN_NAME:}
+    password: ${RETAILHIGH_BOOTSTRAP_ADMIN_PASSWORD:}
+  cursor:
+    hmac-secret: ${CURSOR_HMAC_SECRET:}
+    ttl-seconds: 3600
+  search-sync:
+    scheduler-enabled: true
+    batch-size: 1000
+    lease-seconds: 60
+    poll-interval-millis: 2000
+    heartbeat-interval-millis: 20000

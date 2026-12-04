@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Enforced Light-Only Modern Emerald Palette -->
+    <color name="brand_primary">#087F5B</color>
+    <color name="brand_primary_dark">#065F46</color>
+    <color name="brand_primary_container">#DDF5EA</color>
+    <color name="brand_on_primary_container">#065F46</color>
+
+    <color name="brand_secondary">#087F5B</color>
+    <color name="brand_secondary_container">#DDF5EA</color>
+    <color name="brand_on_secondary_container">#065F46</color>
+
+    <color name="surface_background">#F8F8F3</color>
+    <color name="surface_card">#FFFFFF</color>
+    <color name="surface_subtle">#F3F6F3</color>
+    <color name="surface_outline">#E6ECE7</color>
+
+    <color name="text_primary">#202923</color>
+    <color name="text_secondary">#718078</color>
+
+    <color name="button_disabled_bg">#E6ECE7</color>
+    <color name="button_disabled_fg">#718078</color>
+
+    <color name="status_success">#168653</color>
+    <color name="status_success_bg">#DDF5EA</color>
+    <color name="status_warning">#D99520</color>
+    <color name="status_warning_bg">#FDF4DE</color>
+    <color name="status_error">#D94848</color>
+    <color name="status_error_bg">#FDECEC</color>
+</resources>

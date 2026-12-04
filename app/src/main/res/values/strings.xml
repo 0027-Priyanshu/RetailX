@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Retailhigh</string>
+
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_products">Products</string>
+    <string name="nav_inventory">Inventory</string>
+    <string name="nav_admin">Admin</string>
+    <string name="nav_profile">Profile</string>
+
+    <string name="login_title">Retailhigh Operations</string>
+    <string name="login_subtitle">Sign in with your supermarket account to manage search and store inventory.</string>
+    <string name="hint_email">Email address</string>
+    <string name="hint_password">Password</string>
+    <string name="action_sign_in">Sign In</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_load_more">Load More</string>
+    <string name="action_sign_out">Sign Out (This Device)</string>
+    <string name="action_sign_out_all">Sign Out All Devices</string>
+</resources>

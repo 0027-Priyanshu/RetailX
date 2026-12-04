@@ -1,0 +1,42 @@
+# Build & Gradle
+.gradle/
+/build
+/captures
+.externalNativeBuild
+.cxx
+
+# IDE & OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Local Configuration & Secrets
+local.properties
+key.properties
+.env
+.env.*
+!retailhigh-backend/.env.example
+*.jks
+*.keystore
+*.p12
+*.pem
+
+# Android Artifacts
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# Logs, Dumps & Temporary Files
+*.log
+*.hprof
+hs_err_pid*
+*.dump
+*.sql.bak
+*.bak
+*.tmp
+
+# Local Presentation & Academic Study Docs (kept locally, excluded from GitHub)
+docs/project-presentation/

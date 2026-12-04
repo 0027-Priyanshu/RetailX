@@ -1,0 +1,28 @@
+# Build & Gradle
+.gradle/
+build/
+out/
+bin/
+
+# IDE & OS
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.DS_Store
+
+# Environment & Secrets (never commit real environment files)
+.env
+.env.*
+!.env.example
+docker-compose.override.yml
+
+# Logs, Dumps & Heap Dumps
+*.log
+*.hprof
+hs_err_pid*
+*.dump
+*.sql.bak
+*.bak
+*.tmp

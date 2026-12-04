@@ -1,0 +1,31 @@
+spring:
+  datasource:
+    url: ${RETAILHIGH_DB_URL:}
+    username: ${RETAILHIGH_DB_USERNAME:}
+    password: ${RETAILHIGH_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 10
+      connection-timeout: 3000
+
+management:
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+logging:
+  level:
+    root: INFO
+    com.retailhigh: INFO
+    org.springframework.security: WARN
+    org.hibernate.SQL: WARN
+
+retailhigh:
+  bootstrap-admin:
+    enabled: false

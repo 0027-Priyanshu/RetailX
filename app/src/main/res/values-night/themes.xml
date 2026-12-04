@@ -1,0 +1,4 @@
+<resources>
+    <!-- Enforced Light-Only Theme regardless of OS night mode -->
+    <style name="Theme.RetailX" parent="Base.Theme.RetailX" />
+</resources>
