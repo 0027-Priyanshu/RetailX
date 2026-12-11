@@ -43,7 +43,8 @@ class DatabaseConnectivityIntegrationTests {
         String currentDatabase = jdbcTemplate.queryForObject("SELECT current_database()", String.class);
 
         assertThat(version).startsWith("PostgreSQL 16.");
-        assertThat(currentDatabase).isEqualTo("retailhigh");
+        assertThat(currentDatabase).isEqualTo("retailhigh_test");
+        assertThat(currentDatabase).isNotEqualTo("retailhigh");
     }
 
     @Test

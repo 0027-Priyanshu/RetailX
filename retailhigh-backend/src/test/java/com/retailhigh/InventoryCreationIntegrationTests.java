@@ -105,26 +105,27 @@ class InventoryCreationIntegrationTests {
 
     @Test
     void createInventoryEnforcesValidationStoreScopingDuplicate409AndExistence() {
-        StoreEntity store1 = saveStore("BLR-IC-01", true);
-        StoreEntity store2 = saveStore("BLR-IC-02", true);
-        StoreEntity inactiveStore = saveStore("BLR-IC-03", false);
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        StoreEntity store1 = saveStore("BLR-IC1-" + suffix, true);
+        StoreEntity store2 = saveStore("BLR-IC2-" + suffix, true);
+        StoreEntity inactiveStore = saveStore("BLR-IC3-" + suffix, false);
 
-        saveUser("ic.admin@retailhigh.in", UserRole.ADMIN, null, "AdminPass#2026!");
-        saveUser("ic.mgr1@retailhigh.in", UserRole.STORE_MANAGER, store1.getId(), "MgrPass#2026!");
-        saveUser("ic.staff1@retailhigh.in", UserRole.STAFF, store1.getId(), "StaffPass#2026!");
-        saveUser("ic.unassigned@retailhigh.in", UserRole.STAFF, null, "StaffPass#2026!");
-        saveUser("ic.cust@retailhigh.in", UserRole.CUSTOMER, null, "CustPass#2026!");
+        saveUser("ic.admin." + suffix + "@retailhigh.in", UserRole.ADMIN, null, "AdminPass#2026!");
+        saveUser("ic.mgr1." + suffix + "@retailhigh.in", UserRole.STORE_MANAGER, store1.getId(), "MgrPass#2026!");
+        saveUser("ic.staff1." + suffix + "@retailhigh.in", UserRole.STAFF, store1.getId(), "StaffPass#2026!");
+        saveUser("ic.unassigned." + suffix + "@retailhigh.in", UserRole.STAFF, null, "StaffPass#2026!");
+        saveUser("ic.cust." + suffix + "@retailhigh.in", UserRole.CUSTOMER, null, "CustPass#2026!");
 
-        CategoryEntity cat = saveCategory("Staples", "ic-staples");
-        BrandEntity brand = saveBrand("Fortune", "ic-fortune");
-        ProductEntity p1 = saveProduct("SKU-IC-01", brand.getId(), cat.getId());
-        ProductEntity p2 = saveProduct("SKU-IC-02", brand.getId(), cat.getId());
+        CategoryEntity cat = saveCategory("Staples " + suffix, "ic-staples-" + suffix);
+        BrandEntity brand = saveBrand("Fortune IC " + suffix, "ic-fortune-" + suffix);
+        ProductEntity p1 = saveProduct("SKU-IC1-" + suffix, brand.getId(), cat.getId());
+        ProductEntity p2 = saveProduct("SKU-IC2-" + suffix, brand.getId(), cat.getId());
 
-        String adminToken = login("ic.admin@retailhigh.in", "AdminPass#2026!");
-        String mgr1Token = login("ic.mgr1@retailhigh.in", "MgrPass#2026!");
-        String staff1Token = login("ic.staff1@retailhigh.in", "StaffPass#2026!");
-        String unassignedToken = login("ic.unassigned@retailhigh.in", "StaffPass#2026!");
-        String custToken = login("ic.cust@retailhigh.in", "CustPass#2026!");
+        String adminToken = login("ic.admin." + suffix + "@retailhigh.in", "AdminPass#2026!");
+        String mgr1Token = login("ic.mgr1." + suffix + "@retailhigh.in", "MgrPass#2026!");
+        String staff1Token = login("ic.staff1." + suffix + "@retailhigh.in", "StaffPass#2026!");
+        String unassignedToken = login("ic.unassigned." + suffix + "@retailhigh.in", "StaffPass#2026!");
+        String custToken = login("ic.cust." + suffix + "@retailhigh.in", "CustPass#2026!");
 
         // 1. Successful creation by STAFF without store_id (auto-scoped to store1)
         byte[] staffCreatedBody = restTestClient.post()
@@ -275,13 +276,14 @@ class InventoryCreationIntegrationTests {
 
     @Test
     void concurrentCreateInventoryAllowsExactlyOneCreatorAndRejectsDuplicatesWith409() throws Exception {
-        StoreEntity store = saveStore("BLR-IC-CONC", true);
-        saveUser("ic.conc.admin@retailhigh.in", UserRole.ADMIN, null, "AdminPass#2026!");
-        CategoryEntity cat = saveCategory("Oils", "ic-oils");
-        BrandEntity brand = saveBrand("Saffola", "ic-saffola");
-        ProductEntity product = saveProduct("SKU-IC-CONC", brand.getId(), cat.getId());
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        StoreEntity store = saveStore("BLR-ICC-" + suffix, true);
+        saveUser("ic.conc.admin." + suffix + "@retailhigh.in", UserRole.ADMIN, null, "AdminPass#2026!");
+        CategoryEntity cat = saveCategory("Oils " + suffix, "ic-oils-" + suffix);
+        BrandEntity brand = saveBrand("Saffola IC " + suffix, "ic-saffola-" + suffix);
+        ProductEntity product = saveProduct("SKU-IC-CONC-" + suffix, brand.getId(), cat.getId());
 
-        String adminToken = login("ic.conc.admin@retailhigh.in", "AdminPass#2026!");
+        String adminToken = login("ic.conc.admin." + suffix + "@retailhigh.in", "AdminPass#2026!");
 
         int threads = 16;
         ExecutorService pool = Executors.newFixedThreadPool(threads);

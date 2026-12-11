@@ -69,18 +69,29 @@ class CatalogueAndProductControllerIntegrationTests {
 
     @Test
     void categoryBrandAndProductCrudEnforcesRbacValidationAndConstraints() {
-        createUser("cat.admin@retailhigh.in", UserRole.ADMIN, "AdminPass#2026!");
-        createUser("cat.cust@retailhigh.in", UserRole.CUSTOMER, "CustPass#2026!");
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        String brandName = "Aashirvaad Test " + suffix;
+        String brandSlug = "aashirvaad-test-" + suffix;
+        String parentSlug = "staples-test-" + suffix;
+        String childSlug = "atta-flours-test-" + suffix;
+        String productSku = "SKU-ASH-5KG-" + suffix;
+        String otherSku = "SKU-OTHER-" + suffix;
+        String badPriceSku = "SKU-BAD-PRICE-" + suffix;
+        String badRefSku = "SKU-BAD-REF-" + suffix;
+        String barcode = "890" + String.format("%010d", Math.abs(suffix.hashCode()) % 10_000_000_000L);
 
-        String adminToken = login("cat.admin@retailhigh.in", "AdminPass#2026!");
-        String custToken = login("cat.cust@retailhigh.in", "CustPass#2026!");
+        createUser("cat.admin." + suffix + "@retailhigh.in", UserRole.ADMIN, "AdminPass#2026!");
+        createUser("cat.cust." + suffix + "@retailhigh.in", UserRole.CUSTOMER, "CustPass#2026!");
+
+        String adminToken = login("cat.admin." + suffix + "@retailhigh.in", "AdminPass#2026!");
+        String custToken = login("cat.cust." + suffix + "@retailhigh.in", "CustPass#2026!");
 
         // Customer cannot create category/brand/product -> 403
         restTestClient.post()
                 .uri("/api/v1/categories")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + custToken)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body("{\"name\":\"Staples\",\"slug\":\"staples\"}")
+                .body("{\"name\":\"Staples\",\"slug\":\"" + parentSlug + "\"}")
                 .exchange()
                 .expectStatus().isForbidden()
                 .expectBody()
@@ -91,12 +102,12 @@ class CatalogueAndProductControllerIntegrationTests {
                 .uri("/api/v1/categories")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body("{\"name\":\"Staples\",\"slug\":\"staples-test\",\"description\":\"Daily grains\"}")
+                .body("{\"name\":\"Staples\",\"slug\":\"" + parentSlug + "\",\"description\":\"Daily grains\"}")
                 .exchange()
                 .expectStatus().isCreated()
                 .expectHeader().exists(HttpHeaders.LOCATION)
                 .expectBody()
-                .jsonPath("$.slug").isEqualTo("staples-test")
+                .jsonPath("$.slug").isEqualTo(parentSlug)
                 .returnResult()
                 .getResponseBody();
         UUID parentCatId = UUID.fromString(jsonMapper.readTree(parentCatBytes).get("id").asString());
@@ -107,8 +118,8 @@ class CatalogueAndProductControllerIntegrationTests {
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("""
-                        {"name":"Atta & Flours","slug":"atta-flours-test","parent_id":"%s"}
-                        """.formatted(parentCatId))
+                        {"name":"Atta & Flours","slug":"%s","parent_id":"%s"}
+                        """.formatted(childSlug, parentCatId))
                 .exchange()
                 .expectStatus().isCreated()
                 .expectBody()
@@ -123,7 +134,7 @@ class CatalogueAndProductControllerIntegrationTests {
                 .uri("/api/v1/categories")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body("{\"name\":\"Other\",\"slug\":\"staples-test\"}")
+                .body("{\"name\":\"Other\",\"slug\":\"" + parentSlug + "\"}")
                 .exchange()
                 .expectStatus().isEqualTo(409)
                 .expectBody()
@@ -156,7 +167,7 @@ class CatalogueAndProductControllerIntegrationTests {
                 .uri("/api/v1/brands")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body("{\"name\":\"Aashirvaad Test\",\"slug\":\"aashirvaad-test\"}")
+                .body("{\"name\":\"" + brandName + "\",\"slug\":\"" + brandSlug + "\"}")
                 .exchange()
                 .expectStatus().isCreated()
                 .expectHeader().exists(HttpHeaders.LOCATION)
@@ -167,7 +178,7 @@ class CatalogueAndProductControllerIntegrationTests {
         brandIds.add(brandId);
 
         restTestClient.get()
-                .uri("/api/v1/brands?q=aashirvaad")
+                .uri("/api/v1/brands?q=" + suffix)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + custToken)
                 .exchange()
                 .expectStatus().isOk()
@@ -179,7 +190,7 @@ class CatalogueAndProductControllerIntegrationTests {
                 .uri("/api/v1/brands")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body("{\"name\":\"Aashirvaad Test\",\"slug\":\"other-slug\"}")
+                .body("{\"name\":\"" + brandName + "\",\"slug\":\"other-slug-" + suffix + "\"}")
                 .exchange()
                 .expectStatus().isEqualTo(409)
                 .expectBody()
@@ -192,7 +203,7 @@ class CatalogueAndProductControllerIntegrationTests {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("""
                         {
-                          "sku":"SKU-BAD-PRICE",
+                          "sku":"%s",
                           "name":"Bad Price Atta",
                           "brand_id":"%s",
                           "category_id":"%s",
@@ -201,7 +212,7 @@ class CatalogueAndProductControllerIntegrationTests {
                           "gst_bps":500,
                           "unit_label":"5 kg"
                         }
-                        """.formatted(brandId, childCatId))
+                        """.formatted(badPriceSku, brandId, childCatId))
                 .exchange()
                 .expectStatus().isBadRequest()
                 .expectBody()
@@ -214,7 +225,7 @@ class CatalogueAndProductControllerIntegrationTests {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("""
                         {
-                          "sku":"SKU-BAD-REF",
+                          "sku":"%s",
                           "name":"Bad Ref Atta",
                           "brand_id":"%s",
                           "category_id":"%s",
@@ -223,7 +234,7 @@ class CatalogueAndProductControllerIntegrationTests {
                           "gst_bps":500,
                           "unit_label":"5 kg"
                         }
-                        """.formatted(UUID.randomUUID(), childCatId))
+                        """.formatted(badRefSku, UUID.randomUUID(), childCatId))
                 .exchange()
                 .expectStatus().isEqualTo(422)
                 .expectBody()
@@ -236,8 +247,8 @@ class CatalogueAndProductControllerIntegrationTests {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("""
                         {
-                          "sku":"SKU-ASH-5KG-TEST",
-                          "barcode":"8901725123456",
+                          "sku":"%s",
+                          "barcode":"%s",
                           "name":"Aashirvaad Whole Wheat Atta",
                           "description":"Chakki fresh whole wheat flour",
                           "brand_id":"%s",
@@ -248,13 +259,13 @@ class CatalogueAndProductControllerIntegrationTests {
                           "unit_label":"5 kg",
                           "pack_size":5.000
                         }
-                        """.formatted(brandId, childCatId))
+                        """.formatted(productSku, barcode, brandId, childCatId))
                 .exchange()
                 .expectStatus().isCreated()
                 .expectHeader().exists(HttpHeaders.LOCATION)
                 .expectBody()
-                .jsonPath("$.sku").isEqualTo("SKU-ASH-5KG-TEST")
-                .jsonPath("$.brand_name").isEqualTo("Aashirvaad Test")
+                .jsonPath("$.sku").isEqualTo(productSku)
+                .jsonPath("$.brand_name").isEqualTo(brandName)
                 .jsonPath("$.category_name").isEqualTo("Atta & Flours")
                 .returnResult()
                 .getResponseBody();
@@ -276,8 +287,8 @@ class CatalogueAndProductControllerIntegrationTests {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body("""
                         {
-                          "sku":"SKU-OTHER-TEST",
-                          "barcode":"8901725123456",
+                          "sku":"%s",
+                          "barcode":"%s",
                           "name":"Duplicate Barcode",
                           "brand_id":"%s",
                           "category_id":"%s",
@@ -286,7 +297,7 @@ class CatalogueAndProductControllerIntegrationTests {
                           "gst_bps":0,
                           "unit_label":"1 kg"
                         }
-                        """.formatted(brandId, childCatId))
+                        """.formatted(otherSku, barcode, brandId, childCatId))
                 .exchange()
                 .expectStatus().isEqualTo(409)
                 .expectBody()

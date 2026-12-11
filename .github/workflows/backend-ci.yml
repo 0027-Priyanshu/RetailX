@@ -18,13 +18,13 @@ jobs:
       postgres:
         image: postgres:16
         env:
-          POSTGRES_DB: retailhigh
+          POSTGRES_DB: retailhigh_test
           POSTGRES_USER: retailhigh_ci
           POSTGRES_PASSWORD: ci_ephemeral_pg_password
         ports:
           - "5433:5432"
         options: >-
-          --health-cmd="pg_isready -U retailhigh_ci -d retailhigh"
+          --health-cmd="pg_isready -U retailhigh_ci -d retailhigh_test"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=10
@@ -49,9 +49,9 @@ jobs:
 
       - name: Build and run unit + PostgreSQL integration tests
         env:
-          RETAILHIGH_DB_URL: jdbc:postgresql://127.0.0.1:5433/retailhigh
-          RETAILHIGH_DB_USERNAME: retailhigh_ci
-          RETAILHIGH_DB_PASSWORD: ci_ephemeral_pg_password
+          RETAILHIGH_TEST_DB_URL: jdbc:postgresql://127.0.0.1:5433/retailhigh_test
+          RETAILHIGH_TEST_DB_USERNAME: retailhigh_ci
+          RETAILHIGH_TEST_DB_PASSWORD: ci_ephemeral_pg_password
           # Synthetic CI-only 256-bit Base64 secrets (never used in production)
           JWT_HMAC_SECRET: Y2ktb25seS1qd3QtaG1hYy1zZWNyZXQtMzItYnl0ZXMtMDAx
           CURSOR_HMAC_SECRET: Y2ktb25seS1jdXJzb3ItaG1hYy1zZWNyZXQtMzItMDAy

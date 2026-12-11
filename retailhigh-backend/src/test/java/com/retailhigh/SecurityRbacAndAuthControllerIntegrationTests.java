@@ -14,17 +14,28 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.ApplicationContext;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.ResultSetExtractor;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.jdbc.core.namedparam.SqlParameterSource;
 import org.springframework.test.web.servlet.client.RestTestClient;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -50,6 +61,12 @@ class SecurityRbacAndAuthControllerIntegrationTests {
 
     @Autowired
     private NamedParameterJdbcTemplate namedParameterJdbcTemplate;
+
+    @Autowired
+    private TransactionTemplate transactionTemplate;
+
+    @Autowired
+    private ApplicationContext applicationContext;
 
     @Autowired
     private JsonMapper jsonMapper;
@@ -280,32 +297,125 @@ class SecurityRbacAndAuthControllerIntegrationTests {
     }
 
     @Test
-    void bootstrapRunnerIsIdempotentWithAdvisoryLockAndValidatesProperties() {
+    void bootstrapRunnerIsIdempotentWithAdvisoryLockAndValidatesProperties() throws Exception {
+        assertThat(applicationContext.getBeansOfType(AdminBootstrapRunner.class)).hasSize(1);
+        String currentDb = jdbcTemplate.queryForObject("SELECT current_database()", String.class);
+        assertThat(currentDb).isNotEqualTo("retailhigh");
+
+        // Invalid properties when enabled=true must fail fast
+        assertThatThrownBy(() -> new BootstrapAdminProperties(true, "", "Admin", "secret"))
+                .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> new BootstrapAdminProperties(true, "a@rh.in", "", "secret"))
                 .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> new BootstrapAdminProperties(true, "a@rh.in", "Admin", ""))
+                .isInstanceOf(IllegalStateException.class);
 
+        // Disabled properties must not throw and runner must be a no-op
+        BootstrapAdminProperties disabledProps = new BootstrapAdminProperties(false, "", "", "");
+        AtomicInteger advisoryLockCalls = new AtomicInteger(0);
+        NamedParameterJdbcTemplate trackingJdbc = new NamedParameterJdbcTemplate(jdbcTemplate) {
+            @Override
+            public <T> T query(String sql, SqlParameterSource paramSource, ResultSetExtractor<T> rse) {
+                if (sql != null && sql.contains("pg_advisory_xact_lock")) {
+                    advisoryLockCalls.incrementAndGet();
+                }
+                return super.query(sql, paramSource, rse);
+            }
+        };
+
+        AdminBootstrapRunner disabledRunner = new AdminBootstrapRunner(
+                disabledProps,
+                trackingJdbc,
+                userJpaRepository,
+                passwordHashingService
+        );
+        disabledRunner.run(new DefaultApplicationArguments());
+        assertThat(advisoryLockCalls.get()).isZero();
+        assertThat(userJpaRepository.findAll().stream().filter(u -> u.getRole() == UserRole.ADMIN)).isEmpty();
+
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        String primaryEmail = "bootstrap.admin." + suffix + "@retailhigh.in";
         BootstrapAdminProperties props = new BootstrapAdminProperties(
                 true,
-                "bootstrap.admin@retailhigh.in",
+                primaryEmail,
                 "Bootstrap Admin",
                 "BootstrapSecret#2026!"
         );
         AdminBootstrapRunner runner = new AdminBootstrapRunner(
                 props,
-                namedParameterJdbcTemplate,
+                trackingJdbc,
                 userJpaRepository,
                 passwordHashingService
         );
 
-        runner.run(new DefaultApplicationArguments());
-        runner.run(new DefaultApplicationArguments());
+        // Concurrent bootstrap runners inside transactions serialize on pg_advisory_xact_lock and create exactly 1 ADMIN
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        CountDownLatch gate = new CountDownLatch(1);
+        List<Callable<Void>> tasks = List.of(
+                () -> {
+                    assertThat(gate.await(5, TimeUnit.SECONDS)).isTrue();
+                    transactionTemplate.executeWithoutResult(status -> runner.run(new DefaultApplicationArguments()));
+                    return null;
+                },
+                () -> {
+                    assertThat(gate.await(5, TimeUnit.SECONDS)).isTrue();
+                    transactionTemplate.executeWithoutResult(status -> runner.run(new DefaultApplicationArguments()));
+                    return null;
+                }
+        );
+        List<Future<Void>> futures = new ArrayList<>();
+        for (Callable<Void> task : tasks) {
+            futures.add(pool.submit(task));
+        }
+        gate.countDown();
+        try {
+            for (Future<Void> future : futures) {
+                future.get(15, TimeUnit.SECONDS);
+            }
+        } finally {
+            pool.shutdown();
+            userJpaRepository.findAll().stream()
+                    .filter(u -> u.getRole() == UserRole.ADMIN)
+                    .map(UserEntity::getId)
+                    .forEach(id -> {
+                        if (!createdUserIds.contains(id)) {
+                            createdUserIds.add(id);
+                        }
+                    });
+        }
 
-        List<UserEntity> admins = userJpaRepository.findAll().stream()
+        List<UserEntity> adminsAfterBootstrap = userJpaRepository.findAll().stream()
                 .filter(u -> u.getRole() == UserRole.ADMIN)
                 .toList();
-        assertThat(admins).hasSize(1);
-        assertThat(admins.getFirst().getEmail()).isEqualTo("bootstrap.admin@retailhigh.in");
-        createdUserIds.add(admins.getFirst().getId());
+        assertThat(adminsAfterBootstrap).hasSize(1);
+        UserEntity createdAdmin = adminsAfterBootstrap.getFirst();
+        assertThat(createdAdmin.getEmail()).isEqualTo(primaryEmail);
+        assertThat(advisoryLockCalls.get()).isEqualTo(2);
+
+        String originalPasswordHash = createdAdmin.getPasswordHash();
+
+        // Subsequent bootstrap run with different credentials must skip and preserve existing ADMIN & password
+        AdminBootstrapRunner secondRunner = new AdminBootstrapRunner(
+                new BootstrapAdminProperties(
+                        true,
+                        "replacement.admin." + suffix + "@retailhigh.in",
+                        "Replacement Admin",
+                        "DifferentSecret#2026!"
+                ),
+                trackingJdbc,
+                userJpaRepository,
+                passwordHashingService
+        );
+        transactionTemplate.executeWithoutResult(status -> secondRunner.run(new DefaultApplicationArguments()));
+
+        List<UserEntity> adminsAfterSecondRun = userJpaRepository.findAll().stream()
+                .filter(u -> u.getRole() == UserRole.ADMIN)
+                .toList();
+        assertThat(adminsAfterSecondRun).hasSize(1);
+        assertThat(adminsAfterSecondRun.getFirst().getId()).isEqualTo(createdAdmin.getId());
+        assertThat(adminsAfterSecondRun.getFirst().getEmail()).isEqualTo(primaryEmail);
+        assertThat(adminsAfterSecondRun.getFirst().getPasswordHash()).isEqualTo(originalPasswordHash);
+        assertThat(advisoryLockCalls.get()).isEqualTo(3);
     }
 
     private String loginAndExtractAccessToken(String email, String password) {

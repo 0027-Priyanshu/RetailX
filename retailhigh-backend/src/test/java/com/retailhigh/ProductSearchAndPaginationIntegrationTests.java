@@ -96,39 +96,44 @@ class ProductSearchAndPaginationIntegrationTests {
 
     @Test
     void multiModeSearchFacetsAndCursorPaginationWorkCorrectly() {
-        StoreEntity store1 = saveStore("BLR-SRCH-01", true);
-        StoreEntity store2 = saveStore("BLR-SRCH-02", true);
-        StoreEntity inactiveStore = saveStore("BLR-SRCH-03", false);
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        long barcodeBase = 8900000000000L + (Math.abs(suffix.hashCode()) % 900_000_000L) * 10L;
 
-        createUser("srch.cust@retailhigh.in", UserRole.CUSTOMER, null, "Pass#2026!");
-        createUser("srch.admin@retailhigh.in", UserRole.ADMIN, null, "Pass#2026!");
-        createUser("srch.staff.unassigned@retailhigh.in", UserRole.STAFF, null, "Pass#2026!");
-        createUser("srch.staff.inactive@retailhigh.in", UserRole.STAFF, inactiveStore.getId(), "Pass#2026!");
-        createUser("srch.staff.s1@retailhigh.in", UserRole.STAFF, store1.getId(), "Pass#2026!");
+        StoreEntity store1 = saveStore("BLR-SRCH1-" + suffix, true);
+        StoreEntity store2 = saveStore("BLR-SRCH2-" + suffix, true);
+        StoreEntity inactiveStore = saveStore("BLR-SRCH3-" + suffix, false);
 
-        CategoryEntity attaCat = saveCategory("Atta & Flours", "srch-atta-flours");
-        CategoryEntity dalCat = saveCategory("Pulses & Dal", "srch-pulses-dal");
-        CategoryEntity oilCat = saveCategory("Cooking Oils", "srch-cooking-oils");
+        createUser("srch.cust." + suffix + "@retailhigh.in", UserRole.CUSTOMER, null, "Pass#2026!");
+        createUser("srch.admin." + suffix + "@retailhigh.in", UserRole.ADMIN, null, "Pass#2026!");
+        createUser("srch.staff.unassigned." + suffix + "@retailhigh.in", UserRole.STAFF, null, "Pass#2026!");
+        createUser("srch.staff.inactive." + suffix + "@retailhigh.in", UserRole.STAFF, inactiveStore.getId(), "Pass#2026!");
+        createUser("srch.staff.s1." + suffix + "@retailhigh.in", UserRole.STAFF, store1.getId(), "Pass#2026!");
 
-        BrandEntity aashirvaad = saveBrand("Aashirvaad", "srch-aashirvaad");
-        BrandEntity tata = saveBrand("Tata Sampann", "srch-tata-sampann");
-        BrandEntity fortune = saveBrand("Fortune", "srch-fortune");
+        CategoryEntity attaCat = saveCategory("Atta & Flours " + suffix, "srch-atta-flours-" + suffix);
+        CategoryEntity dalCat = saveCategory("Pulses & Dal " + suffix, "srch-pulses-dal-" + suffix);
+        CategoryEntity oilCat = saveCategory("Cooking Oils " + suffix, "srch-cooking-oils-" + suffix);
 
-        ProductEntity p1 = saveProduct("SKU-Atta-5KG", "8901725000011", "Aashirvaad Whole Wheat Atta", "Chakki fresh atta", aashirvaad.getId(), attaCat.getId(), 32000, 28500, "5 kg");
-        ProductEntity p2 = saveProduct("SKU-Atta-10KG", "8901725000028", "Aashirvaad Select Sharbati Atta", "Premium sharbati wheat flour", aashirvaad.getId(), attaCat.getId(), 62000, 56500, "10 kg");
-        ProductEntity p3 = saveProduct("SKU-Dal-1KG", "8904043900015", "Tata Sampann Unpolished Toor Dal", "Rich protein arhar dal", tata.getId(), dalCat.getId(), 19500, 16900, "1 kg");
-        ProductEntity p4 = saveProduct("SKU-Dal-500G", "8904043900022", "Tata Sampann Moong Dal", "Yellow split moong dal", tata.getId(), dalCat.getId(), 11000, 9500, "500 g");
-        ProductEntity p5 = saveProduct("SKU-Oil-1L", "8901512000019", "Fortune Sunlite Refined Sunflower Oil", "Light cooking oil", fortune.getId(), oilCat.getId(), 17500, 14900, "1 L");
+        BrandEntity aashirvaad = saveBrand("Aashirvaad Test " + suffix, "srch-aashirvaad-" + suffix);
+        BrandEntity tata = saveBrand("Tata Sampann Test " + suffix, "srch-tata-sampann-" + suffix);
+        BrandEntity fortune = saveBrand("Fortune Test " + suffix, "srch-fortune-" + suffix);
 
-        String custToken = login("srch.cust@retailhigh.in", "Pass#2026!");
-        String adminToken = login("srch.admin@retailhigh.in", "Pass#2026!");
-        String unassignedToken = login("srch.staff.unassigned@retailhigh.in", "Pass#2026!");
-        String inactiveStaffToken = login("srch.staff.inactive@retailhigh.in", "Pass#2026!");
-        String staffStore1Token = login("srch.staff.s1@retailhigh.in", "Pass#2026!");
+        String skuAtta5Kg = "SKU-Atta-5KG-" + suffix;
+        String barcodeDal1Kg = String.valueOf(barcodeBase + 3);
+        ProductEntity p1 = saveProduct(skuAtta5Kg, String.valueOf(barcodeBase + 1), "Aashirvaad Whole Wheat Atta", "Chakki fresh atta", aashirvaad.getId(), attaCat.getId(), 32000, 28500, "5 kg");
+        ProductEntity p2 = saveProduct("SKU-Atta-10KG-" + suffix, String.valueOf(barcodeBase + 2), "Aashirvaad Select Sharbati Atta", "Premium sharbati wheat flour", aashirvaad.getId(), attaCat.getId(), 62000, 56500, "10 kg");
+        ProductEntity p3 = saveProduct("SKU-Dal-1KG-" + suffix, barcodeDal1Kg, "Tata Sampann Unpolished Toor Dal", "Rich protein arhar dal", tata.getId(), dalCat.getId(), 19500, 16900, "1 kg");
+        ProductEntity p4 = saveProduct("SKU-Dal-500G-" + suffix, String.valueOf(barcodeBase + 4), "Tata Sampann Moong Dal", "Yellow split moong dal", tata.getId(), dalCat.getId(), 11000, 9500, "500 g");
+        ProductEntity p5 = saveProduct("SKU-Oil-1L-" + suffix, String.valueOf(barcodeBase + 5), "Fortune Sunlite Refined Sunflower Oil", "Light cooking oil", fortune.getId(), oilCat.getId(), 17500, 14900, "1 L");
+
+        String custToken = login("srch.cust." + suffix + "@retailhigh.in", "Pass#2026!");
+        String adminToken = login("srch.admin." + suffix + "@retailhigh.in", "Pass#2026!");
+        String unassignedToken = login("srch.staff.unassigned." + suffix + "@retailhigh.in", "Pass#2026!");
+        String inactiveStaffToken = login("srch.staff.inactive." + suffix + "@retailhigh.in", "Pass#2026!");
+        String staffStore1Token = login("srch.staff.s1." + suffix + "@retailhigh.in", "Pass#2026!");
 
         // Exact SKU hit (case-preserved)
         restTestClient.get()
-                .uri("/api/v1/products?q=SKU-Atta-5KG")
+                .uri("/api/v1/products?q=" + skuAtta5Kg)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + custToken)
                 .exchange()
                 .expectStatus().isOk()
@@ -138,7 +143,7 @@ class ProductSearchAndPaginationIntegrationTests {
 
         // Case mismatch in exact mode returns 0 hits
         restTestClient.get()
-                .uri("/api/v1/products?q=sku-atta-5kg&mode=exact")
+                .uri("/api/v1/products?q=" + skuAtta5Kg.toLowerCase() + "&mode=exact")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + custToken)
                 .exchange()
                 .expectStatus().isOk()
@@ -147,7 +152,7 @@ class ProductSearchAndPaginationIntegrationTests {
 
         // Barcode lookup
         restTestClient.get()
-                .uri("/api/v1/products?q=8904043900015")
+                .uri("/api/v1/products?q=" + barcodeDal1Kg)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + custToken)
                 .exchange()
                 .expectStatus().isOk()

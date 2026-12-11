@@ -112,11 +112,12 @@ class InventoryConcurrencyIntegrationTests {
 
     @Test
     void thirtyTwoConcurrentReservationsNeverOversellAndPreserveExactAvailableStock() throws Exception {
-        StoreEntity store = saveStore("BLR-CONC-01");
-        UserEntity staff = saveUser("conc.staff@retailhigh.in", UserRole.STAFF, store.getId(), "StaffPass#2026!");
-        CategoryEntity category = saveCategory("Beverages", "conc-beverages");
-        BrandEntity brand = saveBrand("Tata Tea", "conc-tata-tea");
-        ProductEntity product = saveProduct("SKU-CONC-01", brand.getId(), category.getId());
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        StoreEntity store = saveStore("BLR-CONC1-" + suffix);
+        UserEntity staff = saveUser("conc.staff." + suffix + "@retailhigh.in", UserRole.STAFF, store.getId(), "StaffPass#2026!");
+        CategoryEntity category = saveCategory("Beverages " + suffix, "conc-beverages-" + suffix);
+        BrandEntity brand = saveBrand("Tata Tea Conc " + suffix, "conc-tata-tea-" + suffix);
+        ProductEntity product = saveProduct("SKU-CONC1-" + suffix, brand.getId(), category.getId());
 
         InventoryEntity inv = inventoryJpaRepository.saveAndFlush(
                 new InventoryEntity(store.getId(), product.getId(), 10, 0, 2, LocalDate.of(2027, 6, 30), "A-12")
@@ -187,11 +188,12 @@ class InventoryConcurrencyIntegrationTests {
 
     @Test
     void atomicPatchValidatesPatchFieldSemanticsVersionConflictsAndDbConstraints() {
-        StoreEntity store = saveStore("BLR-CONC-02");
-        UserEntity manager = saveUser("conc.mgr@retailhigh.in", UserRole.STORE_MANAGER, store.getId(), "MgrPass#2026!");
-        CategoryEntity category = saveCategory("Dairy", "conc-dairy");
-        BrandEntity brand = saveBrand("Amul", "conc-amul");
-        ProductEntity product = saveProduct("SKU-CONC-02", brand.getId(), category.getId());
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        StoreEntity store = saveStore("BLR-CONC2-" + suffix);
+        UserEntity manager = saveUser("conc.mgr." + suffix + "@retailhigh.in", UserRole.STORE_MANAGER, store.getId(), "MgrPass#2026!");
+        CategoryEntity category = saveCategory("Dairy " + suffix, "conc-dairy-" + suffix);
+        BrandEntity brand = saveBrand("Amul Conc " + suffix, "conc-amul-" + suffix);
+        ProductEntity product = saveProduct("SKU-CONC2-" + suffix, brand.getId(), category.getId());
 
         InventoryEntity inv = inventoryJpaRepository.saveAndFlush(
                 new InventoryEntity(store.getId(), product.getId(), 20, 5, 4, LocalDate.of(2027, 1, 15), "C-03")

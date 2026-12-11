@@ -1,21 +1,23 @@
 # Retailhigh — Scale Performance & Reliability Report
 
-**Measurement Dates:** Initial baseline & optimization `2026-12-02`; Final delivery re-run `2026-12-04`  
+**Measurement Dates (Historical Baseline):** Initial baseline & optimization `2026-12-02`; Delivery verification re-run `2026-12-04`
 **Benchmark Harness:** `ScalePerformanceBenchmarkTest` (`./gradlew benchmark --rerun-tasks --console=plain`)  
 **Targets:**
 - Warm PostgreSQL search queries: `p95 < 40 ms`
 - End-to-end HTTP Search & Inventory APIs (including Spring Security JWT DB check + `StoreAccessGuard` + JDBC + JSON serialization): `p95 < 100 ms`
 
+> **Test Database Isolation Update (`2026-12-11`):** The historical `2026-12-02` / `2026-12-04` benchmark runs below executed against `127.0.0.1:5433/retailhigh` before Phase 2 test isolation. As of `2026-12-11`, both `./gradlew test` and `./gradlew benchmark` (`retailhigh-backend/build.gradle.kts`) automatically set `spring.profiles.active=test` (`application-test.yml`), targeting the isolated **`127.0.0.1:5433/retailhigh_test`** database so the development database `retailhigh` is never modified.
+
 ---
 
-## 1. Environment & Dataset Configuration
+## 1. Environment & Dataset Configuration (Historical `2026-12-04` Run)
 
-| Parameter | Measured Configuration |
+| Parameter | Measured Configuration (`2026-12-04`) |
 | :--- | :--- |
 | **Host OS / Arch** | Mac OS X `aarch64` (Apple Silicon), **8 JVM CPUs** |
 | **Java / Spring** | Java `21.0.7`, Spring Boot `4.2.0` (Spring `7.1.0`), Tomcat `11.0.27` |
-| **Database** | PostgreSQL `16.16` on `127.0.0.1:5433` (`retailhigh`) |
-| **Connection Pool** | HikariCP `maximum-pool-size = 10`, `minimum-idle = 2` (default test/dev profile) |
+| **Database** | PostgreSQL `16.16` on `127.0.0.1:5433` (`retailhigh`, historical pre-isolation run; current benchmark task targets `retailhigh_test`) |
+| **Connection Pool** | HikariCP `maximum-pool-size = 10`, `minimum-idle = 2` (default/test profile) |
 | **Dataset Volume** | `15` stores, `120` categories, `500` brands, `100,000` products, `350,000` inventory rows |
 | **Search Selectivity** | Target `"Whole Wheat Chakki Atta"` seeded at prime stride `251` -> `399` SKUs (`~0.4%` selectivity) across all `15` stores |
 | **Warmup & Cleanup** | `60` mixed warmup passes across all `15` stores + `VACUUM ANALYZE` prior to timing; synthetic rows cleaned in `finally` |

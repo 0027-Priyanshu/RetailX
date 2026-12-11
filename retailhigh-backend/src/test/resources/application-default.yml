@@ -1,9 +1,17 @@
+spring:
+  datasource:
+    url: ${RETAILHIGH_TEST_DB_URL:jdbc:postgresql://127.0.0.1:5433/retailhigh_test}
+    username: ${RETAILHIGH_TEST_DB_USERNAME:${RETAILHIGH_DB_USERNAME:${USER:retailhigh}}}
+    password: ${RETAILHIGH_TEST_DB_PASSWORD:${RETAILHIGH_DB_PASSWORD:}}
+
 retailhigh:
   jwt:
     hmac-secret: K7x9mP2vQ8wL4nR6tY1uB3cF5hJ0kM8pZ2qW4eR6tY8=
   cursor:
     hmac-secret: mN4pQ8rS2tU6vW0xY3zA5bC7dE9fG1hJ3kL5mN7pQ9r=
     ttl-seconds: 3600
+  bootstrap-admin:
+    enabled: false
   search-sync:
     scheduler-enabled: false
     batch-size: 1000

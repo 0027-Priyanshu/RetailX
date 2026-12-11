@@ -60,7 +60,7 @@ export RETAILHIGH_DB_PASSWORD=<your-pg-password>
 export JWT_HMAC_SECRET=$(openssl rand -base64 32)
 export CURSOR_HMAC_SECRET=$(openssl rand -base64 32)
 
-# Run backend unit & PostgreSQL integration tests against an empty/clean test database
+# Run isolated backend unit & PostgreSQL integration tests (targets 127.0.0.1:5433/retailhigh_test via Spring profile `test`, never touches `retailhigh`)
 ./gradlew test --rerun-tasks
 
 # Build executable JAR + run tests
@@ -72,9 +72,10 @@ export CURSOR_HMAC_SECRET=$(openssl rand -base64 32)
 
 **Spring Profiles & Initial Admin Bootstrap:**
 - *(default)*: `127.0.0.1:5433/retailhigh`, HikariCP `max-pool-size=10`, Swagger UI enabled.
+- `test`: Activated automatically by `./gradlew test` and `./gradlew benchmark` via [`application-test.yml`](retailhigh-backend/src/test/resources/application-test.yml) (plus [`application-default.yml`](retailhigh-backend/src/test/resources/application-default.yml) test fallback); targets dedicated `127.0.0.1:5433/retailhigh_test` (`RETAILHIGH_TEST_DB_URL` / `RETAILHIGH_TEST_DB_USERNAME` / `RETAILHIGH_TEST_DB_PASSWORD`) so tests never read or modify the `retailhigh` development database.
 - `dev`: `DEBUG` logging for `com.retailhigh`, full Actuator health details, Swagger UI enabled, and idempotent `DevSampleDataRunner` supermarket sample seeding.
-- `prod`: HikariCP `max-pool-size=20` / `minimum-idle=10` / `connection-timeout=3000ms`, Swagger UI disabled, `health.show-details=never`, `DevSampleDataRunner` inactive, and `ProductionSafetyValidator` enforces non-empty DB credentials, distinct `>= 32`-byte HMAC secrets, and `RETAILHIGH_BOOTSTRAP_ADMIN_ENABLED=false`.
-- First-boot `ADMIN` creation (`AdminBootstrapRunner`) is disabled by default (`RETAILHIGH_BOOTSTRAP_ADMIN_ENABLED=false`) and guarded by a PostgreSQL transaction-scoped advisory lock when enabled in local/dev runs.
+- `prod`: HikariCP `max-pool-size=20` / `minimum-idle=10` / `connection-timeout=3000ms`, Swagger UI disabled, `health.show-details=never`, `DevSampleDataRunner` and `AdminBootstrapRunner` excluded (`@Profile("dev")` / `@Profile("!prod")`), and `ProductionSafetyValidator` (`@Profile("prod")`) enforces non-empty DB URL/username/password, `RETAILHIGH_BOOTSTRAP_ADMIN_ENABLED=false`, and distinct decoded `JWT_HMAC_SECRET` and `CURSOR_HMAC_SECRET` key bytes (while `JwtProperties` / `CursorProperties` enforce valid Base64/Base64URL `>= 256`-bit non-degenerate secrets).
+- First-boot `ADMIN` creation (`AdminBootstrapRunner`) is disabled by default (`RETAILHIGH_BOOTSTRAP_ADMIN_ENABLED=false`), excluded from `prod` via `@Profile("!prod")`, and guarded by a PostgreSQL transaction-scoped advisory lock when enabled in local/dev runs.
 
 **Docker Compose (`retailhigh-backend/Dockerfile`, `docker-compose.yml`):**
 A multi-stage non-root (`retailhigh:1001`) `Dockerfile` and `docker-compose.yml` (PostgreSQL 16 on host port `5434` + API on `8082`) are configured and statically audited, **but NOT runtime-verified** locally because Docker Desktop is unavailable on the development host:
@@ -103,8 +104,8 @@ Requires **Android SDK** (`compileSdk = 37`, `targetSdk = 37`, `minSdk = 24`) an
 
 ## Verification Summary (Re-Verified 2026-12-11)
 
-- **Clean-DB Backend Suite (2026-12-04 baseline):** **48 passed, 0 failed, 0 skipped** across 22 suites against an empty PostgreSQL `16.16` schema; scale benchmark (`./gradlew benchmark --rerun-tasks`) **PASSED** (100k products / 350k inventory rows, all `c=25` HTTP p95 `< 100 ms`).
-- **Populated Local-DB Backend Suite (2026-12-11, with preserved `admin@retailhigh.com` & `dev` sample data):** **46 passed, 5 failed** across 51 tests (`DevSampleDataRunnerTests`: **3/3 passed**; the 5 failures occur because integration tests run against the shared local `retailhigh` DB and either expect zero pre-existing admins in `SecurityRbacAndAuthControllerIntegrationTests` or collide with seeded brand names such as `Amul`/`Fortune`/`Aashirvaad`).
+- **Isolated Backend Test Suite (`retailhigh_test`, 2026-12-11):** **52 passed, 0 failed, 0 skipped** across **23 suites** (verified cleanly with `--rerun-tasks`, including with `RETAILHIGH_DB_URL` pointed at `retailhigh`). Includes `DevSampleDataRunnerTests` (**3/3 passed**), `DatabaseConnectivityIntegrationTests` (asserting `current_database() == "retailhigh_test"`), `OpenApiActuatorAndProdSafetyTests` (**4/4 passed**, verifying `prod` context exclusions and `ProductionSafetyValidator`), and all concurrency/RBAC/catalogue/search integration suites using isolated `retailhigh_test` + per-test unique keys, leaving the real `retailhigh` development database and `admin@retailhigh.com` untouched.
+- **Scale Benchmark (2026-12-04 baseline):** `./gradlew benchmark --rerun-tasks` **PASSED** (100k products / 350k inventory rows, all `c=25` HTTP p95 `< 100 ms`).
 - **Android Unit Tests (`:app:testDebugUnitTest`):** **16 passed, 0 failed, 0 skipped** across 7 classes.
 - **One-Click Android Studio Launch & Emulator E2E (`Medium_Phone`, `emulator-5554`):** Verified `:ensureBackendReady` cold start, healthy reuse across repeated `studio_deploy` runs (same backend PID reused), clean `stop-retailhigh.sh` shutdown, non-zero deploy abort on DB failure, persistent `chmod 600` `.env.local`, and live emulator display of Dashboard (`7` brands, `6` categories, `4` low-stock records), Product Search + Details (`₹` prices), Store Inventory, and Admin Stores (`BLR-KOR-01`, `BLR-IND-01`). *(Physical Android hardware testing and automated Espresso UI suites are **NOT VERIFIED** / not implemented.)*
 - **Docker Compose & GitHub Actions CI:** `retailhigh-backend/Dockerfile`, `retailhigh-backend/docker-compose.yml`, and `.github/workflows/backend-ci.yml` are authored and audited; Docker Compose runtime is **`BLOCKED`** locally (Docker Desktop unavailable) and GitHub Actions CI is **`IMPLEMENTED BUT NOT VERIFIED`** until triggered on GitHub.
