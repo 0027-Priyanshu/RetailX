@@ -25,9 +25,9 @@ COPY --from=builder --chown=retailhigh:retailhigh /workspace/build/libs/*.jar /a
 
 USER retailhigh:retailhigh
 
-EXPOSE 8080
+EXPOSE 8082
 
-ENV SERVER_PORT=8080 \
+ENV SERVER_PORT=8082 \
     JAVA_OPTS="-XX:MaxRAMPercentage=75.0 -Djava.security.egd=file:/dev/./urandom"
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \

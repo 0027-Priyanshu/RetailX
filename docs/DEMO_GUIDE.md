@@ -34,7 +34,7 @@ export RETAILHIGH_BOOTSTRAP_ADMIN_PASSWORD="<choose-a-strong-demo-password>"
 ./gradlew bootRun
 ```
 
-Wait for `GET http://127.0.0.1:8080/api/v1/health` to return `{"status":"UP","service":"retailhigh"}`. Flyway (`classpath:db/migration`) automatically applies `V1`–`V4` on startup.
+Wait for `GET http://127.0.0.1:8082/api/v1/health` to return `{"status":"UP","service":"retailhigh"}`. Flyway (`classpath:db/migration`) automatically applies `V1`–`V4` on startup.
 
 > **Docker Compose Note (`Dockerfile`, `docker-compose.yml`):** Container definitions are configured and statically audited (non-root user `retailhigh:1001`, PostgreSQL `16-alpine` on host port `5434`), **but NOT runtime-verified** on the development host because Docker Desktop is unavailable.
 
@@ -42,7 +42,7 @@ Wait for `GET http://127.0.0.1:8080/api/v1/health` to return `{"status":"UP","se
 
 ## 2. Minute 1 — Swagger UI & API Walkthrough
 
-1. Open **`http://localhost:8080/swagger-ui.html`** (available in default and `dev` profiles; disabled in `prod`).
+1. Open **`http://localhost:8082/swagger-ui.html`** (available in default and `dev` profiles; disabled in `prod`).
 2. Call **`POST /api/v1/auth/login`** with `demo-admin@retailhigh.test` and your demo password; copy `access_token` into **Authorize** (`Bearer <token>`).
 3. Create a store via **`POST /api/v1/stores`** (e.g., `code: "BLR-KOR-01"`, `name: "Retailhigh Koramangala"`, `pincode: "560034"`).
 4. Create a brand (`POST /api/v1/brands`, e.g., `Aashirvaad`), category (`POST /api/v1/categories`, e.g., `Staples & Flours`), and product (`POST /api/v1/products`, e.g., `Aashirvaad Chakki Atta 5 kg`, `mrp_paise: 28500`, `selling_price_paise: 25900`, `gst_bps: 500`).
@@ -52,7 +52,7 @@ Wait for `GET http://127.0.0.1:8080/api/v1/health` to return `{"status":"UP","se
 
 ## 3. Minute 2 — Android Emulator Live Walkthrough (`Modern Emerald UI` + India Locale)
 
-1. Build and install the debug APK (`http://10.0.2.2:8080/` default for Android Emulator; physical device testing is **NOT VERIFIED**, though USB debugging can forward `127.0.0.1:8080` via `adb reverse tcp:8080 tcp:8080`):
+1. Build and install the debug APK (`http://10.0.2.2:8082/` default for Android Emulator; physical device testing is **NOT VERIFIED**, though USB debugging can forward `127.0.0.1:8082` via `adb reverse tcp:8082 tcp:8082`):
    ```bash
    ./gradlew :app:assembleDebug
    adb install -r app/build/outputs/apk/debug/app-debug.apk

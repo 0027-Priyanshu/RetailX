@@ -42,7 +42,7 @@ export CURSOR_HMAC_SECRET=$(openssl rand -base64 32)
 # Build executable JAR + run tests
 ./gradlew clean build
 
-# Start API on http://localhost:8080 (Swagger UI: /swagger-ui.html)
+# Start API on http://localhost:8082 (Swagger UI: /swagger-ui.html)
 ./gradlew bootRun
 ```
 
@@ -53,7 +53,7 @@ export CURSOR_HMAC_SECRET=$(openssl rand -base64 32)
 - First-boot `ADMIN` creation (`AdminBootstrapRunner`) is disabled by default (`RETAILHIGH_BOOTSTRAP_ADMIN_ENABLED=false`) and guarded by a PostgreSQL transaction-scoped advisory lock when enabled in local/dev runs.
 
 **Docker Compose (`retailhigh-backend/Dockerfile`, `docker-compose.yml`):**
-A multi-stage non-root (`retailhigh:1001`) `Dockerfile` and `docker-compose.yml` (PostgreSQL 16 on host port `5434` + API on `8080`) are configured and statically audited, **but NOT runtime-verified** locally because Docker Desktop is unavailable on the development host:
+A multi-stage non-root (`retailhigh:1001`) `Dockerfile` and `docker-compose.yml` (PostgreSQL 16 on host port `5434` + API on `8082`) are configured and statically audited, **but NOT runtime-verified** locally because Docker Desktop is unavailable on the development host:
 
 ```bash
 cd retailhigh-backend
@@ -65,7 +65,7 @@ docker compose down
 
 ### 2. Android Client (`app/`)
 
-Requires **Android SDK** (`compileSdk = 37`, `targetSdk = 37`, `minSdk = 24`) and a running backend. Debug builds point to `http://10.0.2.2:8080/` (Android Emulator loopback to host `localhost:8080`) with an editable debug-only Server URL box on the Login screen (`src/debug/` permits HTTP cleartext strictly for `10.0.2.2`, `127.0.0.1`, and `localhost`).
+Requires **Android SDK** (`compileSdk = 37`, `targetSdk = 37`, `minSdk = 24`) and a running backend. Debug builds point to `http://10.0.2.2:8082/` (Android Emulator loopback to host `localhost:8082`) with an editable debug-only Server URL box on the Login screen (`src/debug/` permits HTTP cleartext strictly for `10.0.2.2`, `127.0.0.1`, and `localhost`).
 
 ```bash
 # Run Android unit tests (16 tests across 7 classes) and assemble debug APK

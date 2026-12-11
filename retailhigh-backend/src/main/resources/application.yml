@@ -25,7 +25,7 @@ spring:
           time_zone: UTC
 
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${SERVER_PORT:8082}
   shutdown: graceful
   error:
     include-message: never

@@ -3,7 +3,7 @@ plugins {
 }
 
 val debugApiBaseUrl: String =
-    (project.findProperty("RETAILHIGH_API_BASE_URL") as String?) ?: "http://10.0.2.2:8080/"
+    (project.findProperty("RETAILHIGH_API_BASE_URL") as String?) ?: "http://10.0.2.2:8082/"
 val releaseApiBaseUrl: String =
     (project.findProperty("RETAILHIGH_RELEASE_API_BASE_URL") as String?) ?: "https://api.retailhigh.example/"
 
